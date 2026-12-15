@@ -9,8 +9,14 @@ This repository started life as a first-year C++ console assignment: one
 files. It is now a small C++17 project with the business rules in a library, two
 front ends on top of it (command line and Qt Widgets), and a test suite.
 
+**Two entry points, one of them dead.** `supermarket project.sln` and its
+`.vcxproj` are the *old* console program and still build `Source.cpp`. They are
+kept for reference only. The project is the CMake one: open this folder in
+Visual Studio (it reads `CMakePresets.json`), CLion or VS Code, or run
+`cmake -S . -B build`. Nothing in the .sln reflects the new code.
+
 The original program is kept in `supermarket project/Source.cpp` for reference.
-Nothing builds it any more.
+Nothing in the new build uses it.
 
 ## Layout
 
@@ -40,9 +46,34 @@ On Windows with the Qt online installer, `CMAKE_PREFIX_PATH` is usually
 `C:/Qt/6.7.2/msvc2019_64`. If Qt is missing, configure with
 `-DSUPERMARKET_BUILD_GUI=OFF` and only the core, the CLI and the tests are built.
 
+## The two front ends
+
+Both are thin layers over the same core, so they cannot drift apart.
+
+**Command line** (`supermarket-cli`) reproduces the original menus, numbering
+and wording, which is what made it possible to check the refactor against the
+old program.
+
+**Qt Widgets** (`supermarket-gui`) is the new face of it:
+
+* sign-in screen with a customer form (id + name, three attempts), an admin
+  form and customer registration;
+* admin: an overview with stock, customer and revenue cards plus recent orders;
+  a product table with search, category filter, add, edit, restock and delete;
+  a customer table with search, order history and delete; and a reports page
+  with the sales, near-expiry, low-stock and orders-by-customer reports;
+* customer: a shop with category, name and price filters and a cart; the cart
+  itself with quantity changes and checkout; "my orders" with per-line editing
+  and deletion; and the profile editor.
+
+The interface is dark, with a gradient surface and translucent cards, because
+that is the look he asked for on other projects. Everything is drawn by the
+stylesheet in `apps/gui/Theme.cpp`, so it is one file to change.
+
 ## Running
 
 ```sh
+./build/supermarket-gui                       # the desktop app
 ./build/supermarket-cli                       # menus, same as the old program
 ./build/supermarket-cli --no-pause            # scripted use: no clearing, no "press enter"
 ./build/supermarket-cli --data-dir ./mydata   # put store.json somewhere else
@@ -123,6 +154,12 @@ every line it had to skip, then writes `store.json`. Details worth knowing:
 | `cli.behaviour` | the actual binary, driven with scripted input, then its save file inspected |
 
 The suites are plain C++ with a tiny assertion header; nothing to install.
+
+The GUI is not covered by ctest, because a widget test needs a display. It has a
+developer aid instead: `supermarket-gui --screenshot <dir>` renders every page to
+PNG and exits, which is how the screens were reviewed headlessly
+(`QT_QPA_PLATFORM=offscreen`). On an empty store it seeds a demo dataset first,
+so it never runs against real data by accident.
 
 ## What changed, and why
 

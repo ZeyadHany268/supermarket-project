@@ -46,8 +46,18 @@ if(SUPERMARKET_BUILD_GUI)
         add_executable(supermarket-gui
             apps/gui/main.cpp
             apps/gui/MainWindow.cpp
-            apps/gui/MainWindow.h)
+            apps/gui/MainWindow.h
+            apps/gui/LoginPage.cpp
+            apps/gui/LoginPage.h
+            apps/gui/AdminPages.cpp
+            apps/gui/AdminPages.h
+            apps/gui/ShopPages.cpp
+            apps/gui/ShopPages.h
+            apps/gui/Theme.cpp
+            apps/gui/Theme.h
+            apps/gui/Session.h)
         target_link_libraries(supermarket-gui PRIVATE supermarket_core Qt6::Widgets)
+        target_include_directories(supermarket-gui PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/apps/gui)
         target_compile_options(supermarket-gui PRIVATE ${SUPERMARKET_WARNINGS})
         if(WIN32)
             # No console window behind the GUI on Windows.
