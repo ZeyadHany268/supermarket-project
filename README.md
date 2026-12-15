@@ -24,7 +24,10 @@ the same zip for the console menus.
 
 The zip is built by the "Windows build" workflow in
 `.github/workflows/windows.yml`, which can also be run by hand from the Actions
-tab. To build it yourself instead, see "Building on Windows" below.
+tab. CI uses the `ci-windows` preset (Ninja plus the MSVC environment) so it does
+not depend on which Visual Studio version the runner image ships; the
+`windows-msvc` preset is the one to open in the Visual Studio IDE. To build it
+yourself instead, see "Building on Windows" below.
 
 **Two entry points, one of them dead.** `supermarket project.sln` and its
 `.vcxproj` are the *old* console program and still build `Source.cpp`. They are

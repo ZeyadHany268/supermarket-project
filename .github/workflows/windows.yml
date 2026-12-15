@@ -41,24 +41,33 @@ jobs:
           cmake --version
           & "$env:QT_ROOT_DIR\bin\qmake.exe" -query QT_VERSION
 
+      # The runner image's Visual Studio version changes over time (windows-latest
+      # is on VS 2026 today), so the CI build uses Ninja with the MSVC environment
+      # rather than naming a Visual Studio generator. The windows-msvc preset
+      # stays for opening the folder in Visual Studio on a normal machine.
+      - name: Set up the MSVC environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
       - name: Configure
         env:
           QT_DIR: ${{ env.QT_ROOT_DIR }}
-        run: cmake --preset windows-msvc
+        run: cmake --preset ci-windows
 
       - name: Build
         env:
           QT_DIR: ${{ env.QT_ROOT_DIR }}
-        run: cmake --build --preset windows-msvc
+        run: cmake --build --preset ci-windows
 
       - name: Test
-        run: ctest --preset windows-msvc
+        run: ctest --preset ci-windows
 
       - name: Package the runtime
         run: |
           New-Item -ItemType Directory -Force -Path package | Out-Null
-          Copy-Item build-vs\Release\supermarket-gui.exe package\
-          Copy-Item build-vs\Release\supermarket-cli.exe package\
+          Copy-Item build-ci\supermarket-gui.exe package\
+          Copy-Item build-ci\supermarket-cli.exe package\
           # windeployqt copies every Qt DLL and plugin the GUI needs, plus the
           # MSVC runtime, so the folder runs on a machine with nothing installed.
           & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --no-translations --compiler-runtime package\supermarket-gui.exe

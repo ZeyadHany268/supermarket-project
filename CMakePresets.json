@@ -1,6 +1,10 @@
 {
   "version": 3,
-  "cmakeMinimumRequired": { "major": 3, "minor": 21, "patch": 0 },
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
   "configurePresets": [
     {
       "name": "default",
@@ -31,21 +35,67 @@
         "CMAKE_BUILD_TYPE": "Release",
         "SUPERMARKET_BUILD_GUI": "OFF"
       }
+    },
+    {
+      "name": "ci-windows",
+      "displayName": "Windows CI (Ninja, no IDE needed)",
+      "description": "Used by the GitHub Actions workflow. Ninja instead of a Visual Studio generator, so the build does not depend on which Visual Studio version the runner image happens to ship. Set QT_DIR to your Qt 6 folder.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-ci",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_PREFIX_PATH": "$env{QT_DIR}"
+      }
     }
   ],
   "buildPresets": [
-    { "name": "default", "configurePreset": "default" },
-    { "name": "windows-msvc", "configurePreset": "windows-msvc", "configuration": "Release" },
-    { "name": "no-gui", "configurePreset": "no-gui" }
+    {
+      "name": "default",
+      "configurePreset": "default"
+    },
+    {
+      "name": "windows-msvc",
+      "configurePreset": "windows-msvc",
+      "configuration": "Release"
+    },
+    {
+      "name": "no-gui",
+      "configurePreset": "no-gui"
+    },
+    {
+      "name": "ci-windows",
+      "configurePreset": "ci-windows"
+    }
   ],
   "testPresets": [
-    { "name": "default", "configurePreset": "default", "output": { "outputOnFailure": true } },
+    {
+      "name": "default",
+      "configurePreset": "default",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
     {
       "name": "windows-msvc",
       "configurePreset": "windows-msvc",
       "configuration": "Release",
-      "output": { "outputOnFailure": true }
+      "output": {
+        "outputOnFailure": true
+      }
     },
-    { "name": "no-gui", "configurePreset": "no-gui", "output": { "outputOnFailure": true } }
+    {
+      "name": "no-gui",
+      "configurePreset": "no-gui",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "ci-windows",
+      "configurePreset": "ci-windows",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
   ]
 }
