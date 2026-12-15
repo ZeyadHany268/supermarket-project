@@ -5,8 +5,8 @@
 #include <filesystem>
 
 #include <QApplication>
+#include <QFont>
 #include <QMessageBox>
-#include <QStyleFactory>
 
 #include "MainWindow.h"
 #include "Session.h"
@@ -26,6 +26,7 @@ void printUsage() {
         "  --data-file <path>      Use this exact save file\n"
         "  --import-legacy <path>  Import the old text files from this folder, then save\n"
         "  --screenshot <dir>      Developer aid: render every page to PNG and exit\n"
+        "  --screenshot-size WxH   Window size for --screenshot (default 1360x860)\n"
         "  --help                  Show this message\n");
 }
 
@@ -102,7 +103,21 @@ void seedDemoData(supermarket::Store& store) {
 
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
-    QApplication::setStyle(QStyleFactory::create("Fusion"));
+
+    // One style everywhere: Fusion paints every control itself, so Windows'
+    // native style cannot override parts of the stylesheet. Set before any
+    // widget exists.
+    QApplication::setStyle("Fusion");
+
+    // One font chain everywhere: Segoe UI on Windows, then whatever is closest
+    // on other systems, so text does not reflow differently per machine.
+    QFont font;
+    font.setFamilies({"Segoe UI", "Inter", "Noto Sans", "Liberation Sans", "DejaVu Sans",
+                      "Arial", "sans-serif"});
+    font.setStyleHint(QFont::SansSerif);
+    font.setPointSize(10);
+    QApplication::setFont(font);
+
     app.setApplicationName("Online Supermarket");
     app.setStyleSheet(theme::styleSheet());
 
@@ -110,6 +125,7 @@ int main(int argc, char** argv) {
     fs::path dataFileOverride;
     fs::path legacyDirectory;
     QString screenshotDirectory;
+    QSize screenshotSize(1360, 860);
     bool importLegacy = false;
 
     for (int index = 1; index < argc; ++index) {
@@ -130,6 +146,19 @@ int main(int argc, char** argv) {
             importLegacy = true;
         } else if (argument == "--screenshot") {
             screenshotDirectory = QString::fromStdString(nextValue("--screenshot"));
+        } else if (argument == "--screenshot-size") {
+            const std::string value = nextValue("--screenshot-size");
+            const std::size_t separator = value.find('x');
+            if (separator == std::string::npos) {
+                std::fprintf(stderr, "--screenshot-size wants WIDTHxHEIGHT\n");
+                return 2;
+            }
+            screenshotSize = QSize(std::atoi(value.substr(0, separator).c_str()),
+                                   std::atoi(value.substr(separator + 1).c_str()));
+            if (screenshotSize.width() < 800 || screenshotSize.height() < 600) {
+                std::fprintf(stderr, "--screenshot-size is too small\n");
+                return 2;
+            }
         } else if (argument == "--help" || argument == "-h") {
             printUsage();
             return 0;
@@ -186,7 +215,7 @@ int main(int argc, char** argv) {
     QApplication::processEvents();
 
     if (screenshotMode) {
-        window.captureScreenshots(screenshotDirectory);
+        window.captureScreenshots(screenshotDirectory, screenshotSize);
         return 0;
     }
     return app.exec();

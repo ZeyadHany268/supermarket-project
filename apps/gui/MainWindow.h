@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QSize>
 #include <QStackedWidget>
 #include <QVector>
 
@@ -24,7 +25,7 @@ public:
 
     // Developer aid: walks the pages, grabbing each one to a PNG. Used for
     // headless review; it does not change any data.
-    void captureScreenshots(const QString& directory);
+    void captureScreenshots(const QString& directory, QSize size = QSize(1360, 860));
 
 private:
     void buildShell();

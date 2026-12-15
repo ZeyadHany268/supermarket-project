@@ -42,9 +42,38 @@ cmake --build build -j
 ctest --test-dir build --output-on-failure
 ```
 
-On Windows with the Qt online installer, `CMAKE_PREFIX_PATH` is usually
-`C:/Qt/6.7.2/msvc2019_64`. If Qt is missing, configure with
-`-DSUPERMARKET_BUILD_GUI=OFF` and only the core, the CLI and the tests are built.
+### Building on Windows
+
+Needs Visual Studio 2022 with the "Desktop development with C++" workload (its
+CMake is enough) and Qt 6 for MSVC from the Qt online installer.
+
+```bat
+set QT_DIR=C:\Qt\6.7.2\msvc2019_64
+cmake --preset windows-msvc
+cmake --build --preset windows-msvc
+```
+
+That writes `build-vs\Release\supermarket-gui.exe` and
+`supermarket-cli.exe`. The GUI links Qt, so copy the Qt runtime next to it once:
+
+```bat
+%QT_DIR%\bin\windeployqt.exe --release build-vs\Release\supermarket-gui.exe
+```
+
+Then run `build-vs\Release\supermarket-gui.exe`. It keeps its data in
+`build-vs\Release\data\store.json`, next to the executable, so the folder is
+self-contained: copy it anywhere and the data travels with it.
+`supermarket-cli.exe` does not use Qt and needs nothing copied.
+
+Without Qt, use `cmake --preset no-gui`: core, CLI and tests build and run
+without it, and the GUI target is skipped with a message rather than an error.
+
+**What has been run, and what has not.** Everything here was built and tested on
+Linux (g++ 11, CMake 3.22, Qt 6.7.2). The GUI was rendered headlessly at 100%,
+125% and 150% scaling and at 1366x700, the size of a small laptop screen. The
+`windows-msvc` preset and the `windeployqt` step follow the documented Qt
+workflow but have **not** been run on a Windows machine, so treat them as
+untested until the first Windows build.
 
 ## The two front ends
 
@@ -69,6 +98,13 @@ old program.
 The interface is dark, with a gradient surface and translucent cards, because
 that is the look he asked for on other projects. Everything is drawn by the
 stylesheet in `apps/gui/Theme.cpp`, so it is one file to change.
+
+Three things keep it identical across machines: the Fusion style is forced, so
+the Windows native style cannot repaint parts of the stylesheet; the font chain
+is set once on the application (Segoe UI first, then Inter, Noto Sans, Liberation
+Sans, DejaVu Sans, Arial); and the minimum window is 980x600, small enough for a
+1366x768 laptop and for 150% scaling on a 1920x1080 screen. Long tables scroll
+inside their card instead of pushing the window wider.
 
 ## Running
 

@@ -76,7 +76,10 @@ protected:
 MainWindow::MainWindow(AppSession session, QWidget* parent)
     : QMainWindow(parent), session_(std::move(session)) {
     setWindowTitle("Online Supermarket");
-    setMinimumSize(1180, 740);
+    // Small enough for a 1366x768 laptop (about 700 logical pixels of height
+    // once the taskbar and title bar are gone) and for 150% scaling on a
+    // 1920x1080 screen, which leaves a 1280x720 logical workspace.
+    setMinimumSize(980, 600);
     resize(1360, 860);
 
     auto* background = new theme::GradientPanel(this);
@@ -255,7 +258,8 @@ void MainWindow::note(const QString& message, bool error) {
     statusBar()->showMessage(message, error ? 8000 : 2200);
 }
 
-void MainWindow::captureScreenshots(const QString& directory) {
+void MainWindow::captureScreenshots(const QString& directory, QSize size) {
+    resize(size);
     QDir().mkpath(directory);
     auto save = [this, &directory](const QString& name) {
         QApplication::processEvents();
