@@ -1,0 +1,100 @@
+name: Windows build
+
+# Builds the app on Windows and publishes a zip a student can download and run
+# without installing Visual Studio or Qt.
+#
+# Trigger it from the Actions tab, or just push to main. The zip is attached to
+# a release on the fixed tag "windows-latest", so the download link never
+# changes:
+#   https://github.com/ZeyadHany268/supermarket-project/releases/download/windows-latest/supermarket-windows-x64.zip
+#
+# No secrets are needed: the release step uses the token GitHub gives every
+# workflow, with the write permission declared below.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Build and package
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out the sources
+        uses: actions/checkout@v4
+
+      - name: Install Qt 6.7.2 for MSVC
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.2'
+          arch: win64_msvc2019_64
+          cache: true
+
+      - name: Show the toolchain
+        run: |
+          Write-Host "Qt at: $env:QT_ROOT_DIR"
+          cmake --version
+          & "$env:QT_ROOT_DIR\bin\qmake.exe" -query QT_VERSION
+
+      - name: Configure
+        env:
+          QT_DIR: ${{ env.QT_ROOT_DIR }}
+        run: cmake --preset windows-msvc
+
+      - name: Build
+        env:
+          QT_DIR: ${{ env.QT_ROOT_DIR }}
+        run: cmake --build --preset windows-msvc
+
+      - name: Test
+        run: ctest --preset windows-msvc
+
+      - name: Package the runtime
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item build-vs\Release\supermarket-gui.exe package\
+          Copy-Item build-vs\Release\supermarket-cli.exe package\
+          # windeployqt copies every Qt DLL and plugin the GUI needs, plus the
+          # MSVC runtime, so the folder runs on a machine with nothing installed.
+          & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --no-translations --compiler-runtime package\supermarket-gui.exe
+          if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
+          Copy-Item README.md package\README.md
+          Get-ChildItem package | Select-Object Name, Length
+
+      - name: Zip it
+        run: |
+          Compress-Archive -Path package\* -DestinationPath supermarket-windows-x64.zip -Force
+          Get-Item supermarket-windows-x64.zip | Select-Object Name, Length
+
+      - name: Keep the zip as a workflow artifact too
+        uses: actions/upload-artifact@v4
+        with:
+          name: supermarket-windows-x64
+          path: supermarket-windows-x64.zip
+          if-no-files-found: error
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-latest
+          target_commitish: ${{ github.sha }}
+          name: Windows build (latest)
+          body: |
+            Ready-to-run Windows build of the supermarket app.
+
+            Download `supermarket-windows-x64.zip`, unzip it anywhere and run
+            `supermarket-gui.exe`. Nothing else to install: the Qt runtime and
+            the Visual C++ runtime are inside the zip.
+
+            Admin login is `admin` / `1234`. Data is saved to `data\store.json`
+            next to the executable, so the unzipped folder is self-contained.
+
+            Built from commit ${{ github.sha }} by the "Windows build" workflow.
+          files: supermarket-windows-x64.zip
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_unmatched_files: true

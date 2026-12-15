@@ -9,6 +9,23 @@ This repository started life as a first-year C++ console assignment: one
 files. It is now a small C++17 project with the business rules in a library, two
 front ends on top of it (command line and Qt Widgets), and a test suite.
 
+## Download a ready build
+
+A Windows build is published on every push to main, so nobody has to install a
+compiler to try it:
+
+**https://github.com/ZeyadHany268/supermarket-project/releases/download/windows-latest/supermarket-windows-x64.zip**
+
+Unzip it anywhere and run `supermarket-gui.exe`. Nothing to install: the Qt
+runtime and the Visual C++ runtime are inside the zip. Admin login is
+`admin` / `1234`, and the data file is created at `data\store.json` next to the
+executable, so the unzipped folder is self-contained. `supermarket-cli.exe` is in
+the same zip for the console menus.
+
+The zip is built by the "Windows build" workflow in
+`.github/workflows/windows.yml`, which can also be run by hand from the Actions
+tab. To build it yourself instead, see "Building on Windows" below.
+
 **Two entry points, one of them dead.** `supermarket project.sln` and its
 `.vcxproj` are the *old* console program and still build `Source.cpp`. They are
 kept for reference only. The project is the CMake one: open this folder in
