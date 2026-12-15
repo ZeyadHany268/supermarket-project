@@ -73,6 +73,21 @@ jobs:
           & "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release --no-translations --compiler-runtime package\supermarket-gui.exe
           if ($LASTEXITCODE -ne 0) { throw "windeployqt failed with exit code $LASTEXITCODE" }
           Copy-Item README.md package\README.md
+          # supermarket-gui.exe imports MSVCP140, VCRUNTIME140 and VCRUNTIME140_1.
+          # windeployqt copies the redistributable *installer*, which would still
+          # ask the user to install something, so copy the DLLs themselves and
+          # drop the installer.
+          $crt = Get-ChildItem "$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT" -Directory |
+                 Select-Object -First 1
+          if ($null -eq $crt) { throw "Could not find the VC redistributable folder" }
+          Write-Host "Copying the C++ runtime from $($crt.FullName)"
+          Copy-Item "$($crt.FullName)\msvcp140*.dll" package\
+          Copy-Item "$($crt.FullName)\vcruntime140*.dll" package\
+          Copy-Item "$($crt.FullName)\concrt140.dll" package\
+          Remove-Item package\vc_redist.x64.exe -ErrorAction SilentlyContinue
+          foreach ($dll in @('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')) {
+            if (-not (Test-Path "package\$dll")) { throw "$dll is missing from the package" }
+          }
           Get-ChildItem package | Select-Object Name, Length
 
       - name: Zip it
