@@ -38,6 +38,7 @@ ipch/
 
 # ---- runtime data -----------------------------------------------------------
 # The store's own save files: they belong to whoever runs the program.
-data/
+# Anchored to the root so tests/data/ stays tracked.
+/data/
 *.corrupt-*
 *.tmp

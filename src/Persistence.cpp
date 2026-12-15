@@ -279,7 +279,11 @@ LoadOutcome load(Store& store, const std::filesystem::path& file) {
     }
     std::ostringstream buffer;
     buffer << input.rdbuf();
-    if (input.bad()) {
+    const bool readFailed = input.bad();
+    // Windows refuses to move a file that is still open, so the handle is
+    // closed before anything below tries to set this file aside.
+    input.close();
+    if (readFailed) {
         outcome.status = Status::failure(ErrorCode::StorageError,
                                          "Could not read " + file.string() + ".");
         return outcome;
@@ -297,6 +301,17 @@ LoadOutcome load(Store& store, const std::filesystem::path& file) {
     const fs::path aside = file.string() + ".corrupt-" + timestamp();
     std::error_code renameError;
     fs::rename(file, aside, renameError);
+    if (renameError) {
+        // A rename can be refused (another handle, a different volume), so fall
+        // back to copying the bytes and deleting the original.
+        std::error_code copyError;
+        fs::copy_file(file, aside, fs::copy_options::overwrite_existing, copyError);
+        if (!copyError) {
+            std::error_code removeError;
+            fs::remove(file, removeError);
+            if (!removeError) renameError.clear();
+        }
+    }
     outcome.recovered = true;
     if (renameError) {
         outcome.recoveredPath.clear();

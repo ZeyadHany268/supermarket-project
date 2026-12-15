@@ -1,0 +1,4 @@
+1 lentils legumes 40 1 1 2025 30 12 2025 25.5
+2 beans legumes 20 3 3 2025 3 3 2026 18
+3 basmati rice 10 5 2 2025 5 2 2027 60
+4 tuna fish 3 1 6 2025 1 6 2026 12
